@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Check Python syntax
+      run: |
+        python -m py_compile thought-acceleration/scripts/divergence_check.py
+
+    - name: Check YAML frontmatter in SKILL.md
+      run: |
+        python -c "
+        import re
+        with open('thought-acceleration/SKILL.md') as f:
+            content = f.read()
+        if not content.startswith('---'):
+            raise ValueError('SKILL.md missing YAML frontmatter')
+        parts = content.split('---')
+        if len(parts) < 3:
+            raise ValueError('SKILL.md frontmatter malformed')
+        front = parts[1]
+        if 'name:' not in front or 'description:' not in front:
+            raise ValueError('SKILL.md frontmatter missing name or description')
+        print('SKILL.md frontmatter: OK')
+        "
